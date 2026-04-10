@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../prisma/build"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Users {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  user_name  String @unique @db.VarChar(50)
+  first_name String @db.VarChar(100)
+  last_name  String @db.VarChar(100)
+
+  email    String @unique @db.VarChar(255)
+  password String @db.VarChar(255)
+
+  api_keys      ApiKeys[]
+  activity_logs ActivityLogs[]
+
+  role    Roles?  @relation(fields: [role_id], references: [id])
+  role_id String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Nodes {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  name          String  @db.VarChar(255)
+  description   String? @db.Text
+  location      String  @db.VarChar(255)
+  location_code String  @db.VarChar(100)
+
+  config String?    @db.Text
+  status NodeStatus @default(RUNNING)
+
+  domain String? @db.VarChar(255)
+  host   String  @db.VarChar(255)
+  port   Int
+
+  api_key String? @db.VarChar(255)
+
+  memory      Int
+  used_memory Int @default(0)
+  disk        Int
+  used_disk   Int @default(0)
+  cpu         Int
+
+  allocations Allocations[]
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("nodes")
+}
+
+model Allocations {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  ip String @db.VarChar(45)
+
+  node    Nodes  @relation(fields: [node_id], references: [id])
+  node_id String
+
+  // One Allocation in One Server
+  server_name String?
+  server_id   String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("allocations")
+}
+
+model ServerBackups {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  name     String @db.VarChar(255)
+  file_url String @db.VarChar(512)
+  size     Int
+
+  // Many Server Backups in One Server
+  server_id String
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("server_backups")
+}
+
+model ServerSchedule {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  name        String    @db.VarChar(255)
+  cron        String    @db.VarChar(100)
+  command     String    @db.Text
+  last_run_at DateTime?
+  next_run_at DateTime?
+
+  // Many Server Schedules in One Server
+  server_id String
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("server_schedules")
+}
+
+model ActivityLogs {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  action String @db.VarChar(255)
+  ip     String @db.VarChar(45)
+
+  // Many Activity Logs in One Server
+  server_id String?
+
+  user    Users?  @relation(fields: [user_id], references: [id])
+  user_id String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("activity_logs")
+}
+
+model ApiKeys {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  name        String  @db.VarChar(255)
+  description String? @db.Text
+
+  key String @unique @db.VarChar(255)
+
+  last_used_at DateTime?
+
+  user    Users  @relation(fields: [user_id], references: [id])
+  user_id String
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("api_keys")
+}
+
+model Roles {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  name Role
+
+  users Users[]
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model ServerPermission {
+  id   String @id @default(nanoid())
+  uuid String @unique @default(uuid())
+
+  server_id String
+  user_id   String
+
+  can_view    Boolean @default(false)
+  can_start   Boolean @default(false)
+  can_stop    Boolean @default(false)
+  can_restart Boolean @default(false)
+  can_backup  Boolean @default(false)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([server_id, user_id])
+  @@map("server_permissions")
+}
+
+enum NodeStatus {
+  RUNNING
+  STOPPED
+  SUSPENDED
+  ERROR
+  MAINTENANCE
+}
+
+enum Role {
+  ADMIN
+  USER
+}
