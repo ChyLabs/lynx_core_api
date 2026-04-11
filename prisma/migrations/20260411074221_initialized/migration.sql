@@ -55,7 +55,6 @@ CREATE TABLE `allocations` (
     `updated_at` DATETIME(3) NOT NULL,
 
     UNIQUE INDEX `allocations_uuid_key`(`uuid`),
-    UNIQUE INDEX `allocations_server_id_key`(`server_id`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
